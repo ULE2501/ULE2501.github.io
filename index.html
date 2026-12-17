@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ULE2501 | Works Archive</title>
+<meta name="description" content="ULE2501 がつくったものの保管庫。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050608;
+    --panel: #15171c;
+    --panel-2: #1d2027;
+    --line: #3a3d45;
+    --ink: #e4dfd2;
+    --muted: #8d8a80;
+    --paper: #e6dfcc;
+    --paper-ink: #1c1b18;
+    --ease: cubic-bezier(.2, .9, .3, 1);
+    --pixel: "DotGothic16", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    overflow: hidden; background: var(--bg); color: var(--ink);
+    font-family: "Noto Sans JP", system-ui, sans-serif; line-height: 1.7;
+  }
+  a { color: inherit; }
+  button { font: inherit; color: inherit; }
+  .pixel { font-family: var(--pixel); letter-spacing: .06em; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  #stage { position: fixed; inset: 0; display: block; width: 100%; height: 100%; touch-action: manipulation; image-rendering: pixelated; }
+  #stage.pointer { cursor: pointer; }
+
+  /* ---------- 画面上の HTML ---------- */
+  .site-head {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 2; pointer-events: none;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px;
+    padding: 26px clamp(20px, 4vw, 56px) 0;
+    font-family: var(--pixel);
+  }
+  .site-title { margin: 0; font-weight: 400; font-size: clamp(1.3rem, 3.4vw, 2rem); letter-spacing: .1em; line-height: 1.2; text-shadow: 3px 3px 0 #000; }
+  .site-title b { font-weight: 400; color: #c8452f; }
+  .site-sub { margin: 4px 0 0; color: var(--muted); font-size: .9rem; text-shadow: 2px 2px 0 #000; }
+  .site-meta { display: flex; gap: 18px; color: var(--muted); font-size: .85rem; letter-spacing: .1em; pointer-events: auto; }
+  .site-meta a { text-decoration: none; border-bottom: 1px solid var(--muted); }
+  .site-meta a:hover { color: var(--ink); border-color: var(--ink); }
+  .foot, .hint { position: fixed; left: 0; right: 0; z-index: 2; text-align: center; font-family: var(--pixel); color: var(--muted); letter-spacing: .12em; pointer-events: none; transition: opacity .2s; text-shadow: 2px 2px 0 #000; }
+  .foot { bottom: 14px; font-size: .75rem; }
+  .hint { bottom: 40px; font-size: .85rem; animation: blink 1.6s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .35; } }
+
+  .tip {
+    position: fixed; z-index: 3; pointer-events: none; transform: translate(-50%, calc(-100% - 14px));
+    padding: 4px 12px; background: #0b0c0f; color: var(--ink); white-space: nowrap; border: 2px solid var(--ink);
+    font-family: var(--pixel); font-size: .95rem; box-shadow: 4px 4px 0 #000;
+  }
+  .tip small { margin-right: 8px; color: var(--muted); }
+
+  /* ---------- ボタン ---------- */
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 16px; border: 2px solid currentColor; border-radius: 0;
+    background: transparent; cursor: pointer; text-decoration: none;
+    font-family: var(--pixel); font-size: .92rem; letter-spacing: .08em; line-height: 1.3;
+    box-shadow: 4px 4px 0 #000;
+    transition: transform .06s, box-shadow .06s;
+  }
+  .btn:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 #000; }
+  .btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #000; }
+  .btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+  .btn-launch { background: var(--a2); color: var(--a-ink); border-color: var(--a3); }
+  .btn-launch.is-disabled { background: #8f8a7c; color: #3a3830; border-color: #6c675b; cursor: not-allowed; box-shadow: none; transform: none; }
+  .btn-dark { background: rgba(12, 13, 16, .85); color: var(--ink); border-color: var(--line); }
+  .btn-dark:hover { border-color: var(--ink); }
+
+  .controls {
+    position: fixed; left: 0; right: 0; bottom: 30px; z-index: 4;
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    opacity: 0; transition: opacity .2s; pointer-events: none;
+  }
+  .controls.show { opacity: 1; pointer-events: auto; }
+  .controls-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .controls p { margin: 0; font-family: var(--pixel); font-size: .82rem; color: var(--muted); letter-spacing: .1em; text-shadow: 2px 2px 0 #000; }
+  .case-count { font-family: var(--pixel); color: var(--muted); min-width: 64px; text-align: center; }
+
+  /* ---------- 右側のタブ（作品インデックス） ---------- */
+  .tabs {
+    position: fixed; right: 0; top: 50%; transform: translateY(-50%); z-index: 6;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 8px; font-family: var(--pixel);
+  }
+  .tabs-head { margin: 0 14px 2px 0; font-size: .75rem; color: var(--muted); letter-spacing: .24em; text-shadow: 2px 2px 0 #000; }
+  .tabs ul { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; margin: 0; padding: 0; list-style: none; max-height: 70vh; overflow-y: auto; overflow-x: hidden; padding-left: 8px; padding-bottom: 6px; }
+  .tab {
+    display: flex; align-items: center; height: 44px; padding: 0 14px 0 0;
+    background: rgba(12, 13, 16, .92); color: var(--ink); cursor: pointer;
+    border: 2px solid var(--line); border-right: 0; border-left: 8px solid var(--a2);
+    box-shadow: -4px 4px 0 #000;
+    transition: transform .15s var(--ease), background .15s, color .15s;
+  }
+  .tab-num { width: 42px; text-align: center; font-size: 1rem; }
+  .tab-body { display: flex; align-items: baseline; gap: 10px; max-width: 0; overflow: hidden; white-space: nowrap; transition: max-width .25s var(--ease); }
+  .tab-genre { font-size: .7rem; letter-spacing: .12em; color: var(--muted); }
+  .tab:hover, .tab:focus-visible { transform: translateX(-6px); }
+  .tab:hover .tab-body, .tab:focus-visible .tab-body { max-width: 300px; }
+  .tab[aria-current="true"] { background: var(--paper); color: var(--paper-ink); border-color: var(--paper); border-left-color: var(--a2); }
+  .tab[aria-current="true"] .tab-genre { color: #6b6555; }
+  .tab:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .no-webgl #stage, .no-webgl .hint { display: none; }
+  @media (max-width: 767.98px) {
+    .tabs-head { display: none; }
+    .tab { height: 40px; }
+    .tab:hover .tab-body, .tab:focus-visible .tab-body { max-width: 0; }
+  }
+  .no-webgl .foot { position: static; padding-bottom: 20px; }
+
+  /* ---------- オーバーレイ（説明書・スマホシート） ---------- */
+  .layer {
+    position: fixed; inset: 0; z-index: 30;
+    display: flex; align-items: center; justify-content: center; padding: 24px;
+    background: rgba(0, 0, 0, .6);
+    opacity: 0; transition: opacity .2s linear;
+  }
+  .layer.show { opacity: 1; }
+  .paper {
+    background-color: var(--paper); color: var(--paper-ink);
+    /* 紙の汚れ */
+    background-image:
+      radial-gradient(circle at 18% 22%, rgba(120, 90, 40, .10) 0 9%, transparent 10%),
+      radial-gradient(circle at 82% 70%, rgba(90, 70, 40, .08) 0 14%, transparent 15%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .25 0 0 0 0 .15 0 0 0 .18 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .manual {
+    width: min(700px, 100%); max-height: calc(100vh - 48px); overflow: auto;
+    box-shadow: 10px 10px 0 #000;
+    transform: translateY(18px) rotate(-.6deg); opacity: 0;
+    transition: transform .25s var(--ease), opacity .25s linear;
+  }
+  .layer.show .manual { transform: rotate(-.6deg); opacity: 1; }
+  .manual:focus { outline: none; }
+  .m-head {
+    position: sticky; top: 0; z-index: 1;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px;
+    padding: 22px 28px 18px; background: inherit; border-bottom: 3px solid var(--paper-ink);
+  }
+  .m-kicker { margin: 0; font-family: var(--pixel); font-size: .78rem; letter-spacing: .14em; color: #6b6555; }
+  .m-title { margin: 2px 0 4px; font-family: var(--pixel); font-weight: 400; font-size: 1.7rem; line-height: 1.3; }
+  .m-meta { margin: 0; font-family: var(--pixel); font-size: .88rem; letter-spacing: .06em; color: #4d4a40; }
+  .status { display: inline-block; padding: 0 8px; color: #fff; font-size: .8rem; }
+  .st-LIVE { background: #2f6b3e; }
+  .st-WIP { background: #8f5a14; }
+  .st-ARCHIVED { background: #5c5a54; }
+  .m-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn-repo { color: var(--paper-ink); background: transparent; }
+  .m-body { padding: 22px 28px 28px; }
+  .m-summary { margin: 0 0 22px; font-size: 1.05rem; font-weight: 700; }
+  .m-sec { margin: 0 0 10px; font-family: var(--pixel); font-weight: 400; font-size: .85rem; letter-spacing: .16em; color: #6b6555; border-bottom: 2px dashed #a79f88; padding-bottom: 4px; }
+  .m-list { margin: 0 0 24px; padding: 0; list-style: none; counter-reset: item; }
+  .m-list li { position: relative; padding: 6px 0 6px 42px; counter-increment: item; }
+  .m-list li::before {
+    content: counter(item, decimal-leading-zero);
+    position: absolute; left: 0; top: 7px; width: 30px; padding: 1px 0; text-align: center;
+    font-family: var(--pixel); font-size: .78rem; background: var(--paper-ink); color: var(--paper);
+  }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 24px; padding: 0; list-style: none; }
+  .tags li { font-family: var(--pixel); font-size: .82rem; padding: 2px 10px; border: 2px solid var(--paper-ink); }
+
+  .layer-sheet { align-items: flex-end; padding: 0; }
+  .msheet {
+    position: relative; width: 100%; max-height: 92vh; overflow: auto;
+    transform: translateY(100%); transition: transform .3s var(--ease);
+  }
+  .layer.show .msheet { transform: none; }
+  .ms-top { display: flex; justify-content: space-between; align-items: center; padding: 16px 18px 0; position: absolute; left: 0; right: 0; color: var(--ink); z-index: 1; font-family: var(--pixel); }
+  .ms-close { width: 40px; height: 40px; border: 2px solid currentColor; background: #0b0c0f; cursor: pointer; font-size: 1.3rem; line-height: 1; box-shadow: 3px 3px 0 #000; }
+  .ms-disc { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 64px 18px 22px; background: radial-gradient(ellipse at 50% 30%, #2b2820 0, #0b0c0f 70%); }
+  .ms-disc img { width: 200px; height: 200px; image-rendering: pixelated; }
+  .ms-disc .m-actions { justify-content: center; }
+  .ms-disc .btn-repo { color: var(--ink); }
+  .ms-manual .m-headtext { padding: 20px 20px 0; }
+  .ms-manual .m-body { padding: 16px 20px 28px; }
+
+  .loading { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; font-family: var(--pixel); color: var(--muted); letter-spacing: .3em; background: var(--bg); transition: opacity .4s; }
+  .loading.done { opacity: 0; pointer-events: none; }
+
+  @media (max-width: 767.98px) {
+    .site-head { padding-top: 22px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+
+<canvas id="stage" aria-hidden="true"></canvas>
+
+<header class="site-head">
+  <div>
+    <h1 class="site-title">ULE2501 <b>/</b> WORKS ARCHIVE</h1>
+    <p class="site-sub">作品集</p>
+  </div>
+  <div class="site-meta">
+    <span id="itemCount"></span>
+    <a href="https://github.com/ULE2501" target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="作品一覧">
+  <p class="tabs-head">INDEX</p>
+  <ul id="tabList"></ul>
+</nav>
+
+<p class="hint" id="hint">- CLICK A CASE -</p>
+<div class="tip" id="tip" hidden></div>
+
+<div class="controls" id="controls" role="group" aria-label="ケースの操作">
+  <p>説明書をクリックで詳細 ／ ディスクをクリックで起動</p>
+  <div class="controls-row">
+    <button type="button" class="btn btn-dark" data-action="prev" aria-label="前の作品">← PREV</button>
+    <span class="case-count" id="caseCount"></span>
+    <button type="button" class="btn btn-dark" data-action="next" aria-label="次の作品">NEXT →</button>
+    <button type="button" class="btn btn-dark" data-action="open-manual">説明書を読む</button>
+    <button type="button" class="btn btn-dark" data-action="launch" id="ctrlLaunch">▶ 起動</button>
+    <button type="button" class="btn btn-dark" data-action="close-case">元に戻す ×</button>
+  </div>
+</div>
+
+<p class="foot">&copy; 2026 ULE2501</p>
+
+<div class="layer" id="manualLayer" role="dialog" aria-modal="true" aria-labelledby="manualTitle" hidden>
+  <article class="manual paper" id="manual" tabindex="-1"></article>
+</div>
+
+<div class="layer layer-sheet" id="sheetLayer" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+  <div class="msheet paper" id="msheet"></div>
+</div>
+
+<div class="loading" id="loading">LOADING…</div>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* =========================================================
+   作品データ
+   ここに 1 件足すだけで、棚のケース・表紙・説明書・ディスクが生成されます。
+   ========================================================= */
+const APPS = [
+  {
+    id: 'coin-game',
+    number: '01',
+    title: 'コイントス・ローグライク',
+    genre: 'GAME',
+    accentColor: '#c8452f',
+    version: 'v1.0',
+    year: '2026',
+    status: 'LIVE',
+    summary: 'コイントスの確率を操作して連勝を目指すローグライク',
+    rules: [
+      '1勝ごとにカードを獲得',
+      'カードを駆使して有利に立ち回れ',
+      'コインを投げて表なら勝ち、裏なら負け',
+      'カードで表が出る確率や、もらえるポイントを操作できる',
+      '手札は最大 4 枚。カードは使い切りなので、温存するか今使うかの判断が大事',
+      '強力なカードには「手札を捨てる」「ライフを払う」などの代償がある',
+      'スコアアタック ― 引き際が問われる「ライフ制」。残りライフが多いほど、降りたときのスコア倍率が上がる',
+      'サドンデス ― 裏が出たら即終了の「一発アウト」。何連勝できるかを競う',
+    ],
+    features: [
+      'カードは全 39 種類。レア度は N・R・SR の 3 段階',
+      'オンラインランキングでほかのプレイヤーと記録を競える',
+      '結果を X でシェアできる',
+      'ハイスコアと最高連勝数を自動で記録',
+      'レトロな 3D のテーブルとドット絵、8bit 風の効果音',
+      'PC でもスマホでも、ブラウザですぐ遊べる',
+      'キーボードでも操作できる（SPACE でトス、1〜4 でカード選択）',
+    ],
+    tech: [],
+    appUrl: 'https://ule2501.github.io/coin-game/',
+    repoUrl: 'https://github.com/ULE2501/coin-game',
+  },
+];
+
+/* =========================================================
+   見た目の設定
+   ========================================================= */
+const LOOK = {
+  pixelSize: 2.6,     // 1 ドットが画面上で何 px になるか（大きいほど粗い）
+  colorLevels: 18,    // 1 色あたりの階調数（少ないほどザラつく）
+  vertexSnap: 1.0,    // 頂点のカクつき（0 で無効、1 で解像度ぴったり）
+};
+
+/* =========================================================
+   ユーティリティ
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const PX = '"DotGothic16", monospace';
+
+function mix(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  const t = amt < 0 ? 0 : 255, p = Math.min(1, Math.abs(amt));
+  const ch = v => Math.round(v + (t - v) * p).toString(16).padStart(2, '0');
+  return '#' + ch(n >> 16) + ch((n >> 8) & 255) + ch(n & 255);
+}
+function inkFor(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const l = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  return l > 0.6 ? '#14130f' : '#f2ede0';
+}
+const accentVars = a =>
+  `--a1:${mix(a.accentColor, .22)};--a2:${a.accentColor};--a3:${mix(a.accentColor, -.35)};--a-ink:${inkFor(a.accentColor)}`;
+function rng(seedStr) {
+  let h = 1779033703;
+  for (const c of seedStr) h = Math.imul(h ^ c.charCodeAt(0), 3432918353), h = (h << 13) | (h >>> 19);
+  return () => {
+    h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return ((h ^= h >>> 16) >>> 0) / 4294967296;
+  };
+}
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const easeInOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+/* =========================================================
+   テクスチャ（Canvas に描いてから貼る）
+   ========================================================= */
+function makeCanvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return [c, c.getContext('2d')];
+}
+function toTex(canvas, repeat) {
+  const t = new THREE.CanvasTexture(canvas);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.magFilter = THREE.NearestFilter;
+  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat); }
+  return t;
+}
+function poly(ctx, pts, color) {
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+  ctx.closePath();
+  ctx.fillStyle = color; ctx.fill();
+}
+/* 汚れ・傷・ざらつき */
+function grime(ctx, w, h, seed, amount = 1) {
+  const r = rng(seed + 'g');
+  for (let i = 0; i < 26 * amount; i++) {                        // しみ
+    const x = r() * w, y = r() * h, rad = (.02 + r() * .12) * Math.max(w, h);
+    const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+    g.addColorStop(0, `rgba(20,14,6,${.05 + r() * .12})`);
+    g.addColorStop(1, 'rgba(20,14,6,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+  }
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 18 * amount; i++) {                        // ひっかき傷
+    const x = r() * w, y = r() * h, l = 10 + r() * w * .25, a = r() * Math.PI;
+    ctx.strokeStyle = `rgba(255,250,235,${.04 + r() * .08})`;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); ctx.stroke();
+  }
+  const img = ctx.getImageData(0, 0, w, h), d = img.data;    // 粒子ノイズ
+  for (let i = 0; i < d.length; i += 4) {
+    const n = (r() - .5) * 26 * amount;
+    d[i] += n; d[i + 1] += n; d[i + 2] += n;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+/* 三角形メッシュ模様（表紙の柄） */
+function drawMesh(ctx, x0, y0, w, h, base, seed, cols = 4, rows = 5, spread = .3) {
+  const r = rng(seed);
+  const pts = [];
+  for (let y = 0; y <= rows; y++) {
+    pts.push([]);
+    for (let x = 0; x <= cols; x++) {
+      const ex = x === 0 || x === cols, ey = y === 0 || y === rows;
+      pts[y].push([x0 + x * w / cols + (ex ? 0 : (r() - .5) * w / cols * .7), y0 + y * h / rows + (ey ? 0 : (r() - .5) * h / rows * .7)]);
+    }
+  }
+  const tri = (a, b, c) => {
+    const t = (((a[0] + b[0] + c[0]) / 3 - x0) / w + ((a[1] + b[1] + c[1]) / 3 - y0) / h) / 2;
+    poly(ctx, [a, b, c], mix(base, spread - t * spread * 2 + (r() - .5) * .14));
+  };
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    const A = pts[y][x], B = pts[y][x + 1], C = pts[y + 1][x], D = pts[y + 1][x + 1];
+    if ((x + y) % 2) { tri(A, B, D); tri(A, D, C); } else { tri(A, B, C); tri(B, D, C); }
+  }
+}
+function fitFont(ctx, text, maxW, size, min = 10) {
+  let s = size;
+  do { ctx.font = `${s}px ${PX}`; s -= 1; } while (ctx.measureText(text).width > maxW && s > min);
+}
+function wrapLines(ctx, text, maxW, maxLines) {
+  const lines = [''];
+  for (const ch of text) {
+    const cur = lines[lines.length - 1];
+    if (ctx.measureText(cur + ch).width > maxW && cur) {
+      if (lines.length === maxLines) { lines[lines.length - 1] = cur.slice(0, -1) + '…'; return lines; }
+      lines.push(ch);
+    } else lines[lines.length - 1] = cur + ch;
+  }
+  return lines;
+}
+
+/* 表紙 */
+function coverTex(a) {
+  const W = 320, H = 351;
+  const [c, x] = makeCanvas(W, H);
+  drawMesh(x, 0, 0, W, H, mix(a.accentColor, -.15), a.id, 4, 5, .22);
+  x.fillStyle = '#000'; x.font = `40px ${PX}`; x.fillText(a.number, 22, 52);
+  x.fillStyle = '#f2ede0'; x.fillText(a.number, 19, 49);
+  x.font = `14px ${PX}`;
+  const gw = x.measureText(a.genre).width + 20;
+  x.fillStyle = '#0b0c0f'; x.fillRect(W - 18 - gw, 20, gw, 24);
+  x.fillStyle = '#f2ede0'; x.fillText(a.genre, W - 18 - gw + 10, 37);
+  poly(x, [[0, H - 108], [W, H - 128], [W, H], [0, H]], '#0d0e11');
+  x.fillStyle = '#f2ede0';
+  fitFont(x, a.title, W - 40, 28, 14);
+  const lines = wrapLines(x, a.title, W - 40, 2);
+  lines.forEach((l, i) => x.fillText(l, 20, H - 58 - (lines.length - 1 - i) * 32));
+  x.fillStyle = '#8d8a80'; x.font = `12px ${PX}`;
+  x.fillText(`ULE2501 WORKS · ${a.year}`, 20, H - 24);
+  grime(x, W, H, a.id + 'c');
+  return toTex(c);
+}
+/* 背表紙 */
+function spineTex(a) {
+  const W = 40, H = 422;
+  const [c, x] = makeCanvas(W, H);
+  x.fillStyle = '#34363c'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#3f424a'; x.fillRect(0, 0, W * .4, H);
+  x.fillStyle = '#e4dfd2'; x.font = `16px ${PX}`; x.textAlign = 'center';
+  x.fillText(a.number, W / 2, 24);
+  x.fillStyle = a.accentColor; x.fillRect(0, 32, W, 8);
+  const gh = 34;
+  x.fillRect(0, H - gh, W, gh);
+  x.fillStyle = inkFor(a.accentColor); x.font = `11px ${PX}`;
+  x.fillText(a.genre, W / 2, H - gh / 2 + 4);
+  x.fillStyle = '#ece6d6';
+  const top = 54, bottom = H - gh - 12, len = bottom - top;
+  if (/[^\x00-\x7f]/.test(a.title)) {
+    const chars = [...a.title];
+    const size = Math.min(22, Math.floor(len / chars.length));
+    x.font = `${size}px ${PX}`;
+    chars.forEach((ch, i) => {
+      const cy = top + size * (i + .85);
+      if ('ー－-〜'.includes(ch)) x.fillRect(W / 2 - 2, cy - size * .8, 4, size * .8);
+      else x.fillText(ch, W / 2, cy);
+    });
+  } else {
+    x.save(); x.translate(W / 2 + 7, top); x.rotate(Math.PI / 2); x.textAlign = 'left';
+    fitFont(x, a.title, len, 21, 10);
+    x.fillText(a.title, 0, 0);
+    x.restore();
+  }
+  grime(x, W, H, a.id + 's', .9);
+  return toTex(c);
+}
+/* 説明書の表紙 */
+function bookletTex(a) {
+  const W = 210, H = 290;
+  const [c, x] = makeCanvas(W, H);
+  x.fillStyle = '#e6dfcc'; x.fillRect(0, 0, W, H);
+  poly(x, [[0, H * .64], [W, H * .46], [W, H], [0, H]], '#d8cfb8');
+  x.fillStyle = '#6b6555'; x.font = `11px ${PX}`; x.fillText('INSTRUCTION MANUAL', 16, 28);
+  x.fillStyle = '#1c1b18'; x.font = `28px ${PX}`; x.fillText('No.' + a.number, 15, 62);
+  x.fillStyle = a.accentColor; x.fillRect(16, 72, W - 32, 8);
+  x.fillStyle = '#1c1b18';
+  fitFont(x, a.title, W - 32, 20, 12);
+  wrapLines(x, a.title, W - 32, 2).forEach((l, i) => x.fillText(l, 16, 106 + i * 24));
+  drawMesh(x, 16, 150, W - 32, 82, mix(a.accentColor, -.1), a.id + 'b', 6, 2, .2);
+  x.fillStyle = '#1c1b18'; x.font = `13px ${PX}`; x.fillText('▶ 説明書を読む', 16, 266);
+  grime(x, W, H, a.id + 'bk', 1.2);
+  return toTex(c);
+}
+/* ケースの内側 */
+function innerTex(seed, withRecess) {
+  const W = 256, H = 281;
+  const [c, x] = makeCanvas(W, H);
+  x.fillStyle = '#17191e'; x.fillRect(0, 0, W, H);
+  if (withRecess) {
+    const pts = Array.from({ length: 14 }, (_, i) => {
+      const t = (-90 + 180 / 14 + i * 360 / 14) * Math.PI / 180;
+      return [W / 2 + Math.cos(t) * 112, H / 2 - 6 + Math.sin(t) * 112];
+    });
+    poly(x, pts, '#0b0c0f');
+    x.fillStyle = '#6f6c64'; x.font = `10px ${PX}`; x.textAlign = 'center';
+    x.fillText('CLICK DISC TO LAUNCH', W / 2, H - 9);
+  } else {
+    poly(x, [[25, 17], [52, 17], [25, 44]], '#2a2d35');
+    poly(x, [[W - 25, H - 17], [W - 52, H - 17], [W - 25, H - 44]], '#2a2d35');
+  }
+  grime(x, W, H, seed, 1.2);
+  return toTex(c);
+}
+/* ディスク盤面 */
+function discCanvas(a, S = 256) {
+  const [c, x] = makeCanvas(S, S);
+  const R = S / 2, N = 14, L = R * .68;
+  const P = (rad, i) => { const t = (-90 + 180 / N + i * 360 / N) * Math.PI / 180; return [R + Math.cos(t) * rad, R + Math.sin(t) * rad]; };
+  for (let i = 0; i < N; i++) {
+    const ang = -90 + 180 / N + (i + .5) * 360 / N;
+    const d = Math.cos((ang - 225) * Math.PI / 180);
+    poly(x, [P(R, i), P(R, i + 1), P(L, i + 1), P(L, i)], mix('#a9aab0', d * .3));
+    poly(x, [[R, R], P(L, i), P(L, i + 1)], mix(a.accentColor, d * .18));
+  }
+  poly(x, [P(R, 10), P(R, 11), P(L, 11)], 'rgba(255,255,255,.4)');
+  const oct = rad => Array.from({ length: 8 }, (_, i) => { const t = (22.5 + i * 45) * Math.PI / 180; return [R + Math.cos(t) * rad, R + Math.sin(t) * rad]; });
+  poly(x, oct(R * .22), '#c9c8c2');
+  poly(x, oct(R * .12), '#0b0c0f');
+  x.fillStyle = inkFor(a.accentColor); x.textAlign = 'center';
+  fitFont(x, a.title, L * 1.5, 18, 9);
+  x.fillText(a.title, R, R - L * .45);
+  x.font = `12px ${PX}`;
+  x.fillText(`${a.version} · ${a.number}`, R, R + L * .62);
+  grime(x, S, S, a.id + 'd', .8);
+  return c;
+}
+/* 床 */
+function concreteTex() {
+  const S = 128;
+  const [c, x] = makeCanvas(S, S);
+  x.fillStyle = '#1a1916'; x.fillRect(0, 0, S, S);
+  grime(x, S, S, 'floor', 2.5);
+  return toTex(c, [14, 6]);
+}
+/* =========================================================
+   Three.js
+   ========================================================= */
+const canvas = $('stage');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false }); }
+catch (e) { document.documentElement.classList.add('no-webgl'); }
+
+const W_ = 1.25, H_ = 1.37, T_ = .13;   // ケースの幅・高さ・厚み
+const SP = .22;                          // 並べる間隔
+const LEAN = .16;                        // 表紙が少し見えるように傾ける角度
+const mq = matchMedia('(max-width: 767.98px)');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const isMobile = () => mq.matches;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#030304');
+scene.fog = new THREE.Fog('#030304', 4, 10);
+const camera = new THREE.PerspectiveCamera(35, 1, .1, 100);
+
+/* ---- PS1 風：頂点を低解像度のグリッドにスナップ ---- */
+const snapU = { value: new THREE.Vector2(160, 120) };
+function psx(mat) {
+  if (!LOOK.vertexSnap) return mat;
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uSnap = snapU;
+    sh.vertexShader = 'uniform vec2 uSnap;\n' + sh.vertexShader.replace('#include <project_vertex>',
+      `#include <project_vertex>
+       vec4 sp = gl_Position; sp.xy = floor(sp.xy / sp.w * uSnap + .5) / uSnap * sp.w; gl_Position = sp;`);
+  };
+  mat.customProgramCacheKey = () => 'psx';
+  return mat;
+}
+const lam = opts => psx(new THREE.MeshLambertMaterial(opts));
+const flat = color => lam({ color, flatShading: true });
+const texMat = map => lam({ map });
+
+/* ---- 低解像度レンダー → ディザ・減色・ノイズ ---- */
+const rt = new THREE.WebGLRenderTarget(320, 180, {
+  minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, type: THREE.HalfFloatType,
+});
+const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+  uniforms: { tDiffuse: { value: rt.texture }, uRes: { value: new THREE.Vector2(320, 180) }, uTime: { value: 0 }, uLevels: { value: LOOK.colorLevels } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform vec2 uRes; uniform float uTime; uniform float uLevels;
+    varying vec2 vUv;
+    float b2(vec2 a){ a = floor(a); return fract(a.x / 2. + a.y * a.y * .75); }
+    #define b4(a) (b2(.5 * (a)) * .25 + b2(a))
+    #define b8(a) (b4(.5 * (a)) * .25 + b2(a))
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    void main(){
+      vec2 px = floor(vUv * uRes);
+      vec3 c = texture2D(tDiffuse, (px + .5) / uRes).rgb;
+      c = pow(max(c, 0.), vec3(1. / 2.2));
+      float l = dot(c, vec3(.299, .587, .114));
+      c = mix(vec3(l), c, .82) * vec3(1.04, 1., .9);                  // 少し色褪せ・黄ばみ
+      c += (hash(px + floor(uTime * 12.) * 17.) - .5) * .06;          // フィルムグレイン
+      vec2 q = vUv - .5; c *= 1. - dot(q, q) * 1.7;                    // 周辺減光
+      c = floor(c * uLevels + b8(px)) / uLevels;                        // ディザ＋減色
+      gl_FragColor = vec4(clamp(c, 0., 1.), 1.);
+    }`,
+  depthTest: false, depthWrite: false,
+}));
+const postScene = new THREE.Scene(); postScene.add(post);
+const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+/* ---- シーン ---- */
+const cases = [];
+let lamp, lampLight, camFill, dust;
+const dimMat = new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0, depthWrite: false });
+const dim = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), dimMat);
+
+function buildScene() {
+  scene.add(new THREE.HemisphereLight('#7c879e', '#1a150e', .7));
+
+  // 床（ケースが並ぶ面。奥は闇に溶ける）
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 16), lam({ map: concreteTex() }));
+  floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, 0); floor.receiveShadow = true; scene.add(floor);
+
+  // 吊りランプ
+  lamp = new THREE.Group();
+  lamp.position.set(.35, 2.35, 1.0);
+  const shade = new THREE.Mesh(new THREE.ConeGeometry(.42, .34, 8, 1, true), lam({ color: '#2d3a2f', side: THREE.DoubleSide, flatShading: true }));
+  shade.position.y = .05;
+  const bulb = new THREE.Mesh(new THREE.IcosahedronGeometry(.09, 0), new THREE.MeshBasicMaterial({ color: '#ffe2a8' }));
+  bulb.position.y = -.1;
+  const cord = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, 6, 4), flat('#0c0c0c'));
+  cord.position.y = 3.2;
+  lamp.add(shade, bulb, cord);
+  scene.add(lamp);
+  lampLight = new THREE.SpotLight('#ffd9a0', 60, 0, .75, .35, 1.4);
+  lampLight.position.set(.35, 2.23, 1.0);
+  lampLight.target.position.set(0, .5, 0);
+  lampLight.castShadow = true;
+  lampLight.shadow.mapSize.set(512, 512);
+  lampLight.shadow.bias = -.002;
+  scene.add(lampLight, lampLight.target);
+
+  // 開いたケース用の補助光（カメラ側）
+  camFill = new THREE.PointLight('#ffe7c2', 0, 0, 1.2);
+  scene.add(camFill);
+
+  // ほこり
+  const n = 60, pos = new Float32Array(n * 3), r = rng('dust');
+  for (let i = 0; i < n; i++) { const y = r() * 2.5; const sp = (2.6 - y) * .45; pos[i * 3] = .2 + (r() - .5) * sp * 2; pos[i * 3 + 1] = y; pos[i * 3 + 2] = .8 + (r() - .5) * sp * 2; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  dust = new THREE.Points(g, new THREE.PointsMaterial({ color: '#d9c9a0', size: 1.5, sizeAttenuation: false, transparent: true, opacity: .35, depthWrite: false }));
+  scene.add(dust);
+
+  APPS.forEach((a, i) => cases.push(buildCase(a, i)));
+  scene.add(dim);
+}
+
+function buildCase(a, i) {
+  const root = new THREE.Group();
+  const plastic = flat('#191b20'), plastic2 = flat('#121317');
+  const tray = new THREE.Mesh(new THREE.BoxGeometry(W_, H_, .1),
+    [plastic2, plastic2, plastic2, plastic2, texMat(innerTex(a.id + 't', true)), plastic2]);
+  tray.position.z = .05;
+  const lidPivot = new THREE.Group();
+  lidPivot.position.set(-W_ / 2, 0, .1);
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(W_, H_, .03),
+    [plastic, plastic, plastic, plastic, texMat(coverTex(a)), texMat(innerTex(a.id + 'l', false))]);
+  lid.position.set(W_ / 2, 0, .015);
+  const paper = flat('#bdb49c');
+  const booklet = new THREE.Mesh(new THREE.BoxGeometry(.8, 1.1, .012), [paper, paper, paper, paper, paper, texMat(bookletTex(a))]);
+  booklet.position.set(W_ / 2, 0, -.008);
+  lidPivot.add(lid, booklet);
+  const N = 14, R = .5;
+  const shape = new THREE.Shape(Array.from({ length: N }, (_, k) => {
+    const t = (-90 + 180 / N + k * 360 / N) * Math.PI / 180;
+    return new THREE.Vector2(Math.cos(t) * R, -Math.sin(t) * R);
+  }));
+  shape.holes.push(new THREE.Path(Array.from({ length: 8 }, (_, k) => {
+    const t = (22.5 + k * 45) * Math.PI / 180;
+    return new THREE.Vector2(Math.cos(t) * R * .12, -Math.sin(t) * R * .12);
+  }).reverse()));
+  const discT = toTex(discCanvas(a));
+  discT.repeat.set(1 / (2 * R), 1 / (2 * R)); discT.offset.set(.5, .5);
+  const disc = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: .014, bevelEnabled: false }), [texMat(discT), flat('#8f9096')]);
+  const discHolder = new THREE.Group();
+  discHolder.position.set(0, .03, .1005);
+  discHolder.add(disc);
+  const spine = new THREE.Mesh(new THREE.PlaneGeometry(T_, H_), texMat(spineTex(a)));
+  spine.rotation.y = -Math.PI / 2;
+  spine.position.set(-W_ / 2 - .002, 0, T_ / 2);
+  root.add(tray, lidPivot, discHolder, spine);
+  root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.userData.caseIndex = i; } });
+  scene.add(root);
+  return { app: a, index: i, root, lidPivot, booklet, disc, pull: 0, pullTarget: 0, t: 0, l: 0, spin: 0, spinTarget: 0, book: 0, bookTarget: 0 };
+}
+
+/* ---------- 姿勢 ---------- */
+const shelfQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2 - LEAN, 0));
+const right = new THREE.Vector3(), up = new THREE.Vector3(), fwd = new THREE.Vector3();
+const camBase = new THREE.Vector3(), camLook = new THREE.Vector3();
+let openDist = 4;
+
+function shelfPos(c, out) {
+  return out.set((c.index - (APPS.length - 1) / 2) * SP, H_ / 2 + .03 * c.pull, .05 + .32 * c.pull);
+}
+function poseCase(c) {
+  const a = shelfPos(c, new THREE.Vector3());
+  if (c.t <= 0) {
+    c.root.position.copy(a);
+    c.root.quaternion.copy(shelfQuat);
+  } else {
+    const b = new THREE.Vector3().copy(camera.position).addScaledVector(fwd, openDist).addScaledVector(up, openDist * .045);
+    const e = easeInOut(c.t);
+    c.root.position.lerpVectors(a, b, e).addScaledVector(up, Math.sin(e * Math.PI) * .25);
+    c.root.quaternion.slerpQuaternions(shelfQuat, camera.quaternion, e);
+  }
+  const l = easeOut(c.l);
+  c.lidPivot.rotation.y = -Math.PI * l;
+  c.root.position.addScaledVector(right, W_ / 2 * l);
+}
+
+function frameCamera() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setPixelRatio(1);
+  renderer.setSize(w, h, false);
+  const lw = Math.max(160, Math.round(w / LOOK.pixelSize)), lh = Math.max(120, Math.round(h / LOOK.pixelSize));
+  rt.setSize(lw, lh);
+  post.material.uniforms.uRes.value.set(lw, lh);
+  snapU.value.set(lw / 2 * LOOK.vertexSnap, lh / 2 * LOOK.vertexSnap);
+  camera.aspect = w / h;
+  const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const span = APPS.length * SP + (isMobile() ? 1.2 : 2.2);
+  const d = Math.max((span / 2) / (tanH * camera.aspect), 2.9 / 2 / tanH);
+  camBase.set(0, 1.15, d);
+  camLook.set(0, .62, 0);
+  openDist = Math.max((2 * W_ + 1.1) / 2 / (tanH * camera.aspect), (H_ + 1.1) / 2 / tanH);
+  camera.updateProjectionMatrix();
+  updateCamera(0);
+}
+function updateCamera(time) {
+  const s = reduced.matches ? 0 : 1;
+  camera.position.copy(camBase).add(new THREE.Vector3(Math.sin(time * .23) * .04 * s, Math.sin(time * .31) * .025 * s, 0));
+  camera.lookAt(camLook);
+  camera.updateMatrixWorld();
+  right.set(1, 0, 0).applyQuaternion(camera.quaternion);
+  up.set(0, 1, 0).applyQuaternion(camera.quaternion);
+  fwd.set(0, 0, -1).applyQuaternion(camera.quaternion);
+  dim.position.copy(camera.position).addScaledVector(fwd, openDist + .9);
+  dim.quaternion.copy(camera.quaternion);
+  camFill.position.copy(camera.position).addScaledVector(up, .6).addScaledVector(fwd, .5);
+}
+
+/* ---------- トゥイーン ---------- */
+const tweens = [];
+function tween(obj, key, to, dur, delay = 0) {
+  return new Promise(res => {
+    for (let i = tweens.length - 1; i >= 0; i--) if (tweens[i].obj === obj && tweens[i].key === key) tweens.splice(i, 1);
+    if (reduced.matches || dur === 0) { obj[key] = to; return res(); }
+    tweens.push({ obj, key, from: obj[key], to, dur, start: performance.now() + delay * 1000, res });
+  });
+}
+function finishTweens() { while (tweens.length) { const tw = tweens.pop(); tw.obj[tw.key] = tw.to; tw.res(); } }
+function stepTweens(now) {
+  for (let i = tweens.length - 1; i >= 0; i--) {
+    const tw = tweens[i];
+    const p = Math.min(1, Math.max(0, (now - tw.start) / (tw.dur * 1000)));
+    tw.obj[tw.key] = tw.from + (tw.to - tw.from) * p;
+    if (p >= 1) { tweens.splice(i, 1); tw.res(); }
+  }
+}
+
+/* =========================================================
+   状態（selectedId / isManualOpen）と操作
+   ========================================================= */
+const state = { selectedId: null, isManualOpen: false };
+const fade = { v: 0 };
+const byId = id => APPS.find(a => a.id === id);
+const caseOf = id => cases.find(c => c.app.id === id);
+const setHash = id => history.replaceState(null, '', id ? '#' + id : location.pathname + location.search);
+
+function openCase(id) {
+  const c = caseOf(id);
+  state.selectedId = id;
+  c.pullTarget = 0;
+  tween(c, 't', 1, .5);
+  tween(c, 'l', 1, .36, .42);
+  tween(fade, 'v', 1, .3);
+  showControls(c.app);
+  markTab(id);
+  setHash(id);
+}
+function closeCase(c, fast = false) {
+  const k = fast ? .7 : 1;
+  tween(c, 'l', 0, .24 * k);
+  return tween(c, 't', 0, .42 * k, .14 * k);
+}
+function closeSelected() {
+  const c = caseOf(state.selectedId);
+  if (!c) return;
+  state.selectedId = null;
+  markTab(null);
+  hideControls();
+  tip.hidden = true; canvas.classList.remove('pointer');
+  tween(fade, 'v', 0, .35, .15);
+  closeCase(c).then(() => a11yButton(c.app.id)?.focus({ preventScroll: true }));
+  setHash(null);
+}
+function switchCase(delta) {
+  const cur = caseOf(state.selectedId);
+  const n = APPS.length;
+  closeCase(cur, true);
+  openCase(APPS[(cur.index + delta + n) % n].id);
+}
+
+const controls = $('controls');
+function showControls(a) {
+  $('caseCount').textContent = `${a.number} / ${String(APPS.length).padStart(2, '0')}`;
+  const multi = APPS.length > 1;
+  controls.querySelectorAll('[data-action="prev"], [data-action="next"], #caseCount').forEach(el => (el.hidden = !multi));
+  const launch = $('ctrlLaunch');
+  launch.disabled = !a.appUrl;
+  launch.textContent = a.appUrl ? '▶ 起動' : '準備中';
+  controls.classList.add('show');
+  $('hint').style.opacity = 0; document.querySelector('.foot').style.opacity = 0;
+  if (!controls.contains(document.activeElement)) controls.querySelector('[data-action="open-manual"]').focus({ preventScroll: true });
+}
+function hideControls() {
+  controls.classList.remove('show');
+  $('hint').style.opacity = ''; document.querySelector('.foot').style.opacity = '';
+}
+
+/* ---------- 説明書（HTML） ---------- */
+const manualLayer = $('manualLayer'), sheetLayer = $('sheetLayer');
+const launchBtn = a => a.appUrl
+  ? `<a class="btn btn-launch" href="${esc(a.appUrl)}" target="_blank" rel="noopener noreferrer">▶ LAUNCH APP</a>`
+  : `<span class="btn btn-launch is-disabled" aria-disabled="true">COMING SOON</span>`;
+const repoBtn = a => a.repoUrl ? `<a class="btn btn-repo" href="${esc(a.repoUrl)}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>` : '';
+const metaLine = a => `${esc(a.version)} · ${esc(a.year)} · <span class="status st-${esc(a.status)}">${esc(a.status)}</span>`;
+function manualBody(a, withBack) {
+  return `<div class="m-body">
+    <p class="m-summary">${esc(a.summary)}</p>
+    ${a.rules?.length ? `<h3 class="m-sec">RULES ／ ルール</h3><ol class="m-list">${a.rules.map(d => `<li>${esc(d)}</li>`).join('')}</ol>` : ''}
+    ${a.features?.length ? `<h3 class="m-sec">FEATURES ／ 特徴</h3><ol class="m-list">${a.features.map(d => `<li>${esc(d)}</li>`).join('')}</ol>` : ''}
+    ${a.tech?.length ? `<h3 class="m-sec">TECH</h3><ul class="tags">${a.tech.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+    ${withBack ? `<button type="button" class="btn" data-action="close-manual">← ケースに戻す</button>` : ''}
+  </div>`;
+}
+function showLayer(layer) { layer.hidden = false; void layer.offsetWidth; layer.classList.add('show'); }
+function hideLayer(layer, ms, done) {
+  layer.classList.remove('show');
+  setTimeout(() => { layer.hidden = true; done && done(); }, reduced.matches ? 0 : ms);
+}
+function setInert(on) { document.querySelectorAll('.site-head, .tabs, .controls').forEach(el => (el.inert = on)); }
+function openManual() {
+  const a = byId(state.selectedId);
+  if (!a) return;
+  finishTweens();
+  state.isManualOpen = true;
+  tip.hidden = true;
+  const m = $('manual');
+  m.setAttribute('style', accentVars(a));
+  m.innerHTML = `
+    <header class="m-head">
+      <div>
+        <p class="m-kicker">No.${esc(a.number)} · ${esc(a.genre)} · INSTRUCTION MANUAL</p>
+        <h2 class="m-title" id="manualTitle">${esc(a.title)}</h2>
+        <p class="m-meta">${metaLine(a)}</p>
+      </div>
+      <div class="m-actions">${launchBtn(a)}${repoBtn(a)}</div>
+    </header>
+    ${manualBody(a, true)}`;
+  setInert(true);
+  showLayer(manualLayer);
+  m.scrollTop = 0;
+  m.focus({ preventScroll: true });
+}
+function closeManual() {
+  state.isManualOpen = false;
+  hideLayer(manualLayer, 220, () => {
+    setInert(false);
+    controls.querySelector('[data-action="open-manual"]').focus({ preventScroll: true });
+  });
+}
+
+/* ---------- スマホ：詳細シート ---------- */
+function openSheet(id) {
+  const a = byId(id);
+  state.selectedId = id;
+  const s = $('msheet');
+  s.setAttribute('style', accentVars(a));
+  s.innerHTML = `
+    <div class="ms-top"><span>No.${esc(a.number)} · ${esc(a.genre)}</span>
+      <button type="button" class="ms-close" data-action="close-sheet" aria-label="閉じる">×</button></div>
+    <div class="ms-disc"><img src="${discCanvas(a, 200).toDataURL()}" alt="">
+      <div class="m-actions">${launchBtn(a)}${repoBtn(a)}</div></div>
+    <div class="ms-manual">
+      <div class="m-headtext">
+        <p class="m-kicker">INSTRUCTION MANUAL</p>
+        <h2 class="m-title" id="sheetTitle">${esc(a.title)}</h2>
+        <p class="m-meta">${metaLine(a)}</p>
+      </div>
+      ${manualBody(a, false)}
+    </div>`;
+  markTab(id);
+  setInert(true);
+  showLayer(sheetLayer);
+  s.scrollTop = 0;
+  s.querySelector('.ms-close').focus({ preventScroll: true });
+  setHash(id);
+}
+function closeSheet() {
+  const id = state.selectedId;
+  hideLayer(sheetLayer, 300, () => {
+    state.selectedId = null;
+    markTab(null);
+    setInert(false);
+    a11yButton(id)?.focus({ preventScroll: true });
+    setHash(null);
+  });
+}
+
+function openApp(id) {
+  if (state.selectedId === id) return;
+  if (isMobile() || !renderer) return openSheet(id);
+  if (state.selectedId) closeCase(caseOf(state.selectedId), true);
+  openCase(id);
+}
+function launch(a) { if (a?.appUrl) window.open(a.appUrl, '_blank', 'noopener'); }
+
+function a11yButton(id) { return document.querySelector(`.tab[data-id="${CSS.escape(id)}"]`); }
+function markTab(id) {
+  document.querySelectorAll('.tab').forEach(t => t.toggleAttribute('aria-current', t.dataset.id === id));
+  document.querySelectorAll('.tab[aria-current]').forEach(t => t.setAttribute('aria-current', 'true'));
+}
+function renderA11y() {
+  $('tabList').innerHTML = APPS.map(a => `
+    <li><button type="button" class="tab" data-id="${esc(a.id)}" style="${accentVars(a)}" aria-label="${esc(a.number)} ${esc(a.title)}（${esc(a.genre)}）を開く">
+      <span class="tab-num">${esc(a.number)}</span>
+      <span class="tab-body"><span class="tab-title">${esc(a.title)}</span><span class="tab-genre">${esc(a.genre)}</span></span>
+    </button></li>`).join('');
+  $('itemCount').textContent = `${String(APPS.length).padStart(2, '0')} ITEMS`;
+}
+
+/* =========================================================
+   ポインタ操作
+   ========================================================= */
+const ray = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+const tip = $('tip');
+function pick(cx, cy, objects) {
+  ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  return ray.intersectObjects(objects, true)[0] || null;
+}
+const caseFromHit = hit => hit ? cases[hit.object.userData.caseIndex] : null;
+function setHover(c, x, y) {
+  cases.forEach(k => (k.pullTarget = k === c ? 1 : 0));
+  canvas.classList.toggle('pointer', !!c);
+  if (c) {
+    tip.innerHTML = `<small>${esc(c.app.number)}</small>${esc(c.app.title)}`;
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+    tip.hidden = false;
+  } else tip.hidden = true;
+}
+function tipAtCase(c) {
+  const p = shelfPos(c, new THREE.Vector3()).add(new THREE.Vector3(0, H_ / 2 + .05, W_ / 2)).project(camera);
+  return [(p.x + 1) / 2 * innerWidth, (1 - p.y) / 2 * innerHeight];
+}
+
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse') return;
+  if (state.selectedId) {
+    const c = caseOf(state.selectedId);
+    const hit = c.t >= 1 && c.l >= 1 ? pick(e.clientX, e.clientY, [c.booklet, c.disc]) : null;
+    const onBook = !!hit && hit.object === c.booklet;
+    const onDisc = !!hit && hit.object === c.disc;
+    canvas.classList.toggle('pointer', onBook || (onDisc && !!c.app.appUrl));
+    c.bookTarget = onBook ? 1 : 0;
+    c.spinTarget = onDisc ? 1 : 0;
+    if (onBook || onDisc) {
+      tip.innerHTML = onBook ? '説明書を読む' : (c.app.appUrl ? '▶ 起動する' : '準備中');
+      tip.style.left = e.clientX + 'px'; tip.style.top = e.clientY + 'px';
+      tip.hidden = false;
+    } else tip.hidden = true;
+    return;
+  }
+  const idle = cases.filter(c => c.t === 0).map(c => c.root);
+  setHover(caseFromHit(pick(e.clientX, e.clientY, idle)), e.clientX, e.clientY);
+});
+canvas.addEventListener('pointerleave', () => { if (!state.selectedId) setHover(null); });
+canvas.addEventListener('click', e => {
+  if (tweens.length) { finishTweens(); if (state.selectedId) return; }
+  if (state.selectedId) {
+    const c = caseOf(state.selectedId);
+    const hit = pick(e.clientX, e.clientY, [c.booklet, c.disc, c.root]);
+    if (!hit) return closeSelected();
+    if (hit.object === c.booklet) return openManual();
+    if (hit.object === c.disc) return launch(c.app);
+    return;
+  }
+  const c = caseFromHit(pick(e.clientX, e.clientY, cases.map(k => k.root)));
+  if (c) { setHover(null); openApp(c.app.id); }
+});
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('.tab');
+  if (b) return openApp(b.dataset.id);
+  const act = e.target.closest('[data-action]')?.dataset.action;
+  if (act === 'prev') return switchCase(-1);
+  if (act === 'next') return switchCase(1);
+  if (act === 'close-case') return closeSelected();
+  if (act === 'open-manual') return openManual();
+  if (act === 'close-manual') return closeManual();
+  if (act === 'close-sheet') return closeSheet();
+  if (act === 'launch') return launch(byId(state.selectedId));
+  if (e.target === manualLayer) return closeManual();
+  if (e.target === sheetLayer) return closeSheet();
+});
+document.addEventListener('focusin', e => {
+  const b = e.target.closest?.('.tab');
+  if (!b || !renderer || isMobile() || state.selectedId) return;
+  const c = caseOf(b.dataset.id);
+  setHover(c, ...tipAtCase(c));
+});
+document.addEventListener('focusout', e => {
+  if (e.target.closest?.('.tab') && !state.selectedId) setHover(null);
+});
+$('tabList').addEventListener('pointerover', e => {
+  const b = e.target.closest('.tab');
+  if (!b || !renderer || isMobile() || state.selectedId) return;
+  const c = caseOf(b.dataset.id);
+  setHover(c, ...tipAtCase(c));
+});
+$('tabList').addEventListener('pointerleave', () => { if (!state.selectedId && renderer) setHover(null); });
+document.addEventListener('keydown', e => {
+  if (!state.selectedId) return;
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    if (state.isManualOpen) return closeManual();
+    return isMobile() || !renderer ? closeSheet() : closeSelected();
+  }
+  if (!state.isManualOpen && !isMobile() && APPS.length > 1 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    e.preventDefault();
+    switchCase(e.key === 'ArrowLeft' ? -1 : 1);
+  }
+});
+
+/* =========================================================
+   ループ・起動
+   ========================================================= */
+let last = performance.now(), flicker = 1;
+function loop(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  const time = now / 1000;
+  stepTweens(now);
+  updateCamera(time);
+  for (const c of cases) {
+    c.pull += (c.pullTarget - c.pull) * Math.min(1, dt * 14);
+    if (Math.abs(c.pull - c.pullTarget) < .001) c.pull = c.pullTarget;
+    c.spin += (c.spinTarget - c.spin) * Math.min(1, dt * 6);
+    if (c.t > .5) c.disc.rotation.z -= dt * (.2 + c.spin * 2.4);
+    if (c.t < 1) c.bookTarget = 0;
+    c.book += (c.bookTarget - c.book) * Math.min(1, dt * 12);
+    // 説明書：持ち上がる・少し傾く・明るくなる
+    c.booklet.position.z = -.008 - .07 * c.book;
+    c.booklet.rotation.z = -.04 * c.book;
+    c.booklet.material[5].emissive.setRGB(.55 * c.book, .45 * c.book, .3 * c.book);
+    poseCase(c);
+  }
+  // ランプのちらつき・揺れ
+  if (!reduced.matches) {
+    if (Math.random() < .012) flicker = .35 + Math.random() * .4;
+    flicker += (1 - flicker) * Math.min(1, dt * 9);
+    lamp.rotation.z = Math.sin(time * .9) * .025;
+    const pos = dust.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      let y = pos.getY(i) + dt * .03 * Math.sin(i * 1.7 + time * .3);
+      pos.setX(i, pos.getX(i) + dt * .02 * Math.cos(i + time * .2));
+      pos.setY(i, y < 0 ? 2.6 : y > 2.6 ? 0 : y);
+    }
+    pos.needsUpdate = true;
+  }
+  lampLight.intensity = 60 * flicker * (1 - fade.v * .35);
+  camFill.intensity = fade.v * 11;
+  dimMat.opacity = fade.v * .72;
+  dim.visible = fade.v > 0;
+
+  renderer.setRenderTarget(rt);
+  renderer.render(scene, camera);
+  renderer.setRenderTarget(null);
+  post.material.uniforms.uTime.value = time;
+  renderer.render(postScene, postCam);
+  requestAnimationFrame(loop);
+}
+
+async function start() {
+  renderA11y();
+  if (!renderer) { $('loading').classList.add('done'); return; }
+  const sample = APPS.map(a => a.title).join('') + 'INSTRUCTION MANUAL 説明書を読む▶ ULE2501 WORKS 0123456789·CLICK DISC TO LAUNCH';
+  try {
+    await Promise.race([document.fonts.load(`20px "DotGothic16"`, sample), new Promise(r => setTimeout(r, 2500))]);
+  } catch (e) { /* フォントが読めなくても続行 */ }
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.BasicShadowMap;
+  buildScene();
+  frameCamera();
+  addEventListener('resize', frameCamera);
+  mq.addEventListener('change', () => {
+    if (state.selectedId && !state.isManualOpen && isMobile()) {
+      const id = state.selectedId, c = caseOf(id);
+      state.selectedId = null; hideControls(); c.t = c.l = 0; fade.v = 0;
+      openSheet(id);
+    }
+    frameCamera();
+  });
+  requestAnimationFrame(loop);
+  $('loading').classList.add('done');
+  const initial = decodeURIComponent(location.hash.slice(1));
+  if (initial && byId(initial)) openApp(initial);
+}
+start();
+</script>
+</body>
+</html>
